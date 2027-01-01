@@ -1,0 +1,60 @@
+-- Roblox Anime Animation Toolkit
+-- Reusable animation controller
+
+local Controller = {}
+Controller.__index = Controller
+
+function Controller.new(animator)
+    assert(animator:IsA("Animator"), "Animator required")
+
+    return setmetatable({
+        animator = animator,
+        tracks = {},
+        current = nil,
+    }, Controller)
+end
+
+function Controller:Load(name, assetId, looped)
+    if self.tracks[name] then
+        return self.tracks[name]
+    end
+
+    local animation = Instance.new("Animation")
+    animation.AnimationId = "rbxassetid://" .. tostring(assetId)
+
+    local track = self.animator:LoadAnimation(animation)
+    track.Priority = Enum.AnimationPriority.Action
+    track.Looped = looped == true
+
+    animation:Destroy()
+    self.tracks[name] = track
+
+    return track
+end
+
+function Controller:Play(name, fadeTime)
+    local track = assert(self.tracks[name], "Unknown animation")
+
+    self:Stop(fadeTime)
+    track:Play(fadeTime or 0.15)
+    self.current = track
+end
+
+function Controller:Stop(fadeTime)
+    if self.current then
+        self.current:Stop(fadeTime or 0.15)
+        self.current = nil
+    end
+end
+
+function Controller:Destroy()
+    self:Stop(0)
+
+    for _, track in pairs(self.tracks) do
+        track:Destroy()
+    end
+
+    table.clear(self.tracks)
+end
+
+return Controller
